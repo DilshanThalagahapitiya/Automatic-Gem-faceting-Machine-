@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gem Faceting — 4-Axis Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f18;--bg2:#141720;--bg3:#1c2030;
+  --border:rgba(255,255,255,0.08);
+  --text:#dde1f0;--muted:#6a7090;
+  --blue:#5c6ef8;--green:#3dba76;--amber:#d4923a;--red:#d95f5f;--teal:#2aaa85;--purple:#7c5ef8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:13px}
+
+header{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-weight:700;font-size:13px;color:var(--teal)}
+.spacer{flex:1}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .3s}
+.dot.on{background:var(--green)}
+#st{color:var(--muted);font-size:12px}
+select,input[type=number]{padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;outline:none}
+.hbtn{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:12px}
+.hbtn:hover{background:var(--blue);border-color:var(--blue)}
+
+.main{display:flex;flex:1;overflow:hidden}
+
+/* Canvas */
+.canvas-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px;background:var(--bg);position:relative}
+#lap-canvas, #gem-canvas{border-radius:12px;border:1px solid rgba(255,255,255,0.06);background:var(--bg2)}
+.viz-row{display:flex;gap:18px;margin-bottom:12px;justify-content:center}
+.canvas-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cv-label{font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px}
+.axis-bar{display:flex;align-items:center;gap:10px;width:100%;max-width:400px;font-size:12px}
+.axis-bar label{width:56px;color:var(--muted);text-align:right}
+.axis-bar input[type=range]{flex:1;accent-color:var(--blue)}
+.axis-val{width:44px;text-align:right;color:var(--text);font-weight:500}
+
+/* Panel */
+.panel{width:290px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.sec{padding:11px 13px;border-bottom:1px solid var(--border)}
+.st{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:9px}
+.panel label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}
+.panel input[type=number],.panel select{width:100%;margin-bottom:7px}
+input[type=range]{width:100%;accent-color:var(--blue);margin-bottom:2px}
+.row{display:flex;gap:7px}.row>*{flex:1}
+.rr{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.rr input{flex:1;margin:0}
+.rv{min-width:34px;text-align:right;font-size:12px}
+
+.btn{width:100%;padding:7px;border-radius:6px;border:none;font-size:12px;font-weight:500;cursor:pointer;margin-bottom:5px;transition:opacity .15s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:hover:not(:disabled){opacity:.85}
+.bp{background:var(--blue);color:#fff}
+.bs{background:var(--green);color:#fff}
+.bd{background:var(--red);color:#fff}
+.bg{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.bt{background:var(--teal);color:#fff}
+
+/* Facet sequence table */
+.ftable{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}
+.ftable th{padding:4px 6px;text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border)}
+.ftable td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.ftable tr.active td{background:rgba(92,110,248,0.15)}
+.ftable tr.done td{opacity:.45}
+.ftable tr:hover td{background:var(--bg3)}
+.dot-ind{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* Position row */
+.pos-row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px}
+.pc{background:var(--bg3);border-radius:6px;padding:5px;text-align:center}
+.pc .ax{font-size:10px;color:var(--muted)}
+.pc .vl{font-size:13px;font-weight:600}
+
+/* Gcode */
+.gcbox{background:var(--bg);border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:11px;color:var(--muted);padding:7px;max-height:120px;overflow-y:auto;white-space:pre;line-height:1.6;margin-bottom:7px}
+.cg{color:#7ec8e3}.cm{color:var(--amber)}.cc{color:#3a4060}
+
+/* Console */
+.console{height:82px;background:var(--bg);border-top:1px solid var(--border);overflow-y:auto;padding:5px 10px;font-family:monospace;font-size:11px;flex-shrink:0}
+.ll{line-height:1.7}
+.ls{color:var(--blue)}.lr{color:var(--green)}.le{color:var(--red)}.li{color:var(--muted)}
+
+#toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 16px;border-radius:16px;font-size:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:99}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Gem Faceting — 4-Axis (X Y Z A+C)</div>
+  <div class="spacer"></div>
+  <div class="dot" id="dot"></div>
+  <span id="st">Not connected</span>
+  <select id="baud"><option value="115200" selected>115200</option><option value="9600">9600</option></select>
+  <button class="hbtn" id="cbtn">Connect</button>
+</header>
+
+<div class="main">
+
+  <!-- Lab canvas + Gem view -->
+  <div class="canvas-area">
+    <div class="viz-row">
+      <div class="canvas-wrap">
+        <div class="cv-label">Lap View</div>
+        <canvas id="lap-canvas" width="260" height="260"></canvas>
+      </div>
+      <div class="canvas-wrap">
+        <div class="cv-label">Gem View (Top-Down)</div>
+        <canvas id="gem-canvas" width="260" height="260"></canvas>
+      </div>
+    </div>
+    
+    <div class="axis-bar">
+      <label>A tilt</label>
+      <input type="range" id="sl-a" min="0" max="90" step="0.5" value="0"
+        oninput="syncA(this.value)"/>
+      <span class="axis-val" id="vl-a">0.0°</span>
+    </div>
+    <div class="axis-bar">
+      <label>C rotate</label>
+      <input type="range" id="sl-c" min="0" max="360" step="1" value="0"
+        oninput="syncC(this.value)"/>
+      <span class="axis-val" id="vl-c">0°</span>
+    </div>
+    <div class="axis-bar">
+      <label>Lap speed</label>
+      <input type="range" id="sl-lap" min="0" max="255" step="1" value="0"
+        oninput="syncLap(this.value)"/>
+      <span class="axis-val" id="vl-lap">0</span>
+      <div id="lap-status-box" style="margin-left:10px; display:flex; align-items:center; gap:8px">
+         <div id="lap-dot" class="dot"></div>
+         <span id="lap-txt" style="font-size:11px; color:var(--muted)">OFF</span>
+      </div>
+      <button class="hbtn" id="lapbtn" onclick="toggleLap()" style="white-space:nowrap; margin-left:10px">Start lap</button>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="panel">
+
+    <!-- Cut design -->
+    <div class="sec">
+      <div class="st">Cut design</div>
+      <label>Gem cut style</label>
+      <select id="cut-style" onchange="buildSeq()">
+        <option value="cushion">Cushion brilliant</option>
+        <option value="round">Round brilliant</option>
+        <option value="emerald">Emerald step cut</option>
+        <option value="princess">Princess</option>
+      </select>
+      <div class="row">
+        <div><label>Lap zone (mm)</label><input type="number" id="lap-r" value="45" min="10" max="80"/></div>
+        <div><label>Dwell/facet (s)</label><input type="number" id="dwell-s" value="10" min="2" max="120"/></div>
+      </div>
+      <div class="row">
+        <div><label>Stone Width (mm)</label><input type="number" id="s-width" value="8" step="0.1" min="1" max="50"/></div>
+        <div><label>Stone Height (mm)</label><input type="number" id="s-height" value="12" step="0.1" min="1" max="50"/></div>
+      </div>
+      <div class="row">
+        <div><label>Z press (mm)</label><input type="number" id="z-press" value="1.5" step="0.1" min="0.1" max="5"/></div>
+        <div><label>Z feed (mm/min)</label><input type="number" id="z-feed" value="60" min="10" max="200"/></div>
+      </div>
+      <button class="btn bg" onclick="buildSeq()">Build facet sequence</button>
+    </div>
+
+    <!-- Facet sequence -->
+    <div class="sec">
+      <div class="st">Facet sequence</div>
+      <div style="overflow-x:auto">
+        <table class="ftable" id="ftable">
+          <thead><tr><th></th><th>Zone</th><th>A°</th><th>C°</th><th>Dwell</th></tr></thead>
+          <tbody id="ftbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- G-code -->
+    <div class="sec">
+      <div class="st">G-code</div>
+      <div class="gcbox" id="gcbox">; Build a facet sequence first</div>
+      <button class="btn bg" onclick="genGCode()">Generate G-code</button>
+    </div>
+
+    <!-- Position -->
+    <div class="sec">
+      <div class="st">Position</div>
+      <div class="pos-row">
+        <div class="pc"><div class="ax">X</div><div class="vl" id="px">0.00</div></div>
+        <div class="pc"><div class="ax">Y</div><div class="vl" id="py">0.00</div></div>
+        <div class="pc"><div class="ax">Z</div><div class="vl" id="pz">0.00</div></div>
+        <div class="pc" style="border:1px solid rgba(239,159,39,0.4)"><div class="ax" style="color:var(--amber)">A°</div><div class="vl" id="pa" style="color:var(--amber)">0.0</div></div>
+        <div class="pc" style="border:1px solid rgba(124,94,248,0.4)"><div class="ax" style="color:var(--purple)">C°</div><div class="vl" id="pc" style="color:var(--purple)">0.0</div></div>
+      </div>
+      <button class="btn bg" onclick="send('G28')">Home all (G28)</button>
+      <button class="btn bg" onclick="send('M114')">Report position</button>
+      <button class="btn bt" onclick="startJob()" id="startbtn">Start faceting job</button>
+      <button class="btn bd" onclick="eStop()">Emergency stop</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="console" id="con"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let facetSeq = [];
+let gcodeLines = [];
+let cutting = false;
+let lapOn = false;
+let curFacet = -1;
+let dispA = 0, dispC = 0, lapRunning = false;
+
+// ── Cut Definitions ───────────────────────────────────────────────────────────
+// ── Cut Definitions (Splitting Crown and Pavilion sides) ──────────────────────
+const CUT_DEFS = {
+  cushion: [
+    { zone:'Table',       aAngle:0,  facets:1,  cStart:0,   cStep:0,    side:'crown' },
+    { zone:'Crown star',  aAngle:25, facets:8,  cStart:0,   cStep:45,   side:'crown' },
+    { zone:'Crown main',  aAngle:35, facets:8,  cStart:22.5,cStep:45,   side:'crown' },
+    { zone:'Girdle',      aAngle:90, facets:0,  cStart:0,   cStep:0,    side:'girdle'},
+    { zone:'Pavil. break',aAngle:40, facets:8,  cStart:0,   cStep:45,   side:'pavilion'},
+    { zone:'Pavil. main', aAngle:42, facets:8,  cStart:22.5,cStep:45,   side:'pavilion'},
+    { zone:'Culet',       aAngle:90, facets:1,  cStart:0,   cStep:0,    side:'pavilion'},
+  ],
+  round: [
+    { zone:'Table',       aAngle:0,  facets:1,  cStart:0,   cStep:0,    side:'crown' },
+    { zone:'Crown star',  aAngle:25, facets:8,  cStart:0,   cStep:45,   side:'crown' },
+    { zone:'Crown main',  aAngle:34, facets:8,  cStart:22.5,cStep:45,   side:'crown' },
+    { zone:'Upper girdle',aAngle:40, facets:16, cStart:11.25,cStep:22.5,side:'crown' },
+    { zone:'Girdle',      aAngle:90, facets:0,  cStart:0,   cStep:0,    side:'girdle'},
+    { zone:'Lower girdle',aAngle:40, facets:16, cStart:11.25,cStep:22.5,side:'pavilion'},
+    { zone:'Pavil. main', aAngle:41, facets:8,  cStart:22.5,cStep:45,   side:'pavilion'},
+    { zone:'Culet',       aAngle:90, facets:1,  cStart:0,   cStep:0,    side:'pavilion'},
+  ],
+  emerald: [
+    { zone:'Table',       aAngle:0,  facets:1,  cStart:0,   cStep:0,    side:'crown' },
+    { zone:'Step 1',      aAngle:25, facets:4,  cStart:0,   cStep:90,   side:'crown' },
+    { zone:'Step 2',      aAngle:40, facets:4,  cStart:0,   cStep:90,   side:'crown' },
+    { zone:'Girdle',      aAngle:90, facets:0,  cStart:0,   cStep:0,    side:'girdle'},
+    { zone:'Pavil. step1',aAngle:43, facets:4,  cStart:0,   cStep:90,   side:'pavilion'},
+    { zone:'Pavil. step2',aAngle:48, facets:4,  cStart:0,   cStep:90,   side:'pavilion'},
+  ],
+  princess: [
+    { zone:'Table',       aAngle:0,  facets:1,  cStart:0,   cStep:0,    side:'crown' },
+    { zone:'Crown',       aAngle:35, facets:4,  cStart:45,  cStep:90,   side:'crown' },
+    { zone:'Girdle',      aAngle:90, facets:0,  cStart:0,   cStep:0,    side:'girdle'},
+    { zone:'Pavilion',    aAngle:41, facets:4,  cStart:45,  cStep:90,   side:'pavilion'},
+    { zone:'Culet',       aAngle:90, facets:1,  cStart:0,   cStep:0,    side:'pavilion'},
+  ],
+};
+
+// ── Facet Sequence Builder ────────────────────────────────────────────────────
+function buildSeq() {
+  const style = document.getElementById('cut-style').value;
+  const lapR  = +document.getElementById('lap-r').value;
+  const dwellS= +document.getElementById('dwell-s').value;
+  const defs  = CUT_DEFS[style];
+  facetSeq = [];
+
+  defs.forEach(zone => {
+    if (zone.facets === 0) {
+      // Girdle — continuous cut, no indexing
+      facetSeq.push({
+        zone: zone.zone, aAngle: zone.aAngle, cAngle: 0,
+        x: lapR * 0.8, y: 0, dwell: dwellS * 1000,
+        isGirdle: true,
+      });
+    } else {
+      for (let i = 0; i < zone.facets; i++) {
+        const cAngle = zone.cStart + i * zone.cStep;
+        const xPos = lapR * (0.6 + zone.aAngle / 200);
+        facetSeq.push({
+          zone: zone.zone, aAngle: zone.aAngle, cAngle: cAngle % 360,
+          x: +xPos.toFixed(1), y: 0, dwell: dwellS * 1000,
+          isGirdle: false, side: zone.side
+        });
+      }
+    }
+  });
+
+  renderTable();
+  toast(`${facetSeq.length} facets built for ${style}`);
+  log(`Built ${facetSeq.length} facets for ${style} cut`, 'info');
+}
+
+function renderTable() {
+  const tb = document.getElementById('ftbody');
+  tb.innerHTML = '';
+  facetSeq.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    tr.className = (i === curFacet ? 'active' : i < curFacet ? 'done' : '') + ' side-' + f.side;
+    const color = i < curFacet ? '#3dba76' : i === curFacet ? '#5c6ef8' : '#3a4060';
+    tr.innerHTML = `
+      <td><span class="dot-ind" style="background:${color}"></span></td>
+      <td style="color:var(--text)">${f.zone}</td>
+      <td style="color:#d4923a;font-weight:500">${f.aAngle}°</td>
+      <td style="color:#7c5ef8">${f.isGirdle ? '360° cont.' : f.cAngle.toFixed(1) + '°'}</td>
+      <td style="color:var(--muted)">${(f.dwell/1000).toFixed(0)}s</td>`;
+    tr.onclick = () => previewFacet(i);
+    tb.appendChild(tr);
+  });
+}
+
+function previewFacet(i) {
+  curFacet = i;
+  const f = facetSeq[i];
+  document.getElementById('sl-a').value = f.aAngle;
+  document.getElementById('vl-a').textContent = f.aAngle.toFixed(1) + '°';
+  dispA = f.aAngle;
+  document.getElementById('sl-c').value = f.cAngle;
+  document.getElementById('vl-c').textContent = Math.round(f.cAngle) + '°';
+  dispC = f.cAngle;
+  renderTable();
+}
+
+// ── G-code Generation ─────────────────────────────────────────────────────────
+function genGCode() {
+  if (!facetSeq.length) { toast('Build sequence first'); return; }
+  const zPress = document.getElementById('z-press').value;
+  const zFeed  = document.getElementById('z-feed').value;
+  const sWidth = document.getElementById('s-width').value;
+  const sHeight = document.getElementById('s-height').value;
+  const lapSpd = document.getElementById('sl-lap').value;
+  
+  // Dynamic safe Z height based on stone height
+  const safeZ  = parseFloat(sHeight) + 5;
+  const lines  = [];
+
+  lines.push('; ══ 4-Axis Gem Faceting G-code ══');
+  lines.push(`; Cut: ${document.getElementById('cut-style').value}`);
+  lines.push(`; Stone: ${sWidth}mm x ${sHeight}mm`);
+  lines.push('G90');
+  lines.push('G28                    ; home');
+  lines.push(`M3 S${lapSpd}          ; start lap`);
+  lines.push('G4 P2000');
+  lines.push(`G0 Z${safeZ}           ; safe height based on stone`);
+  lines.push('');
+
+  let lastA = -1, lastC = -1, lastSide = 'crown';
+
+  facetSeq.forEach((f, idx) => {
+    // Check for side change (e.g. from Crown to Pavilion)
+    if (f.side !== lastSide && f.side !== 'girdle') {
+      lines.push('; ────────── SIDE CHANGE ──────────');
+      lines.push('M5                     ; stop lap');
+      lines.push('G0 Z20 X0 Y0 A0        ; move to safe area');
+      lines.push('; PAUSE: Flip stone and re-glue to Pavilion side');
+      lines.push('M0                     ; wait for user');
+      lines.push(`M3 S${lapSpd}          ; restart lap`);
+      lines.push('G4 P2000');
+      lastSide = f.side;
+    }
+
+    lines.push(`; ── ${f.zone}  A=${f.aAngle}°  C=${f.isGirdle ? '360°' : f.cAngle + '°'} ──`);
+
+    // Only command A if angle changed
+    if (f.aAngle !== lastA) {
+      lines.push(`G0 A${f.aAngle}             ; tilt gem to ${f.aAngle}°`);
+      lastA = f.aAngle;
+    }
+
+    if (f.isGirdle) {
+      // Girdle: position, lower, do a full 360° C rotation while on lap
+      lines.push(`G0 X${f.x} Y${f.y}`);
+      lines.push(`G1 Z${zPress} F${zFeed}     ; press onto lap`);
+      lines.push(`G2 C360 F20              ; rotate gem 360° to grind girdle`);
+      lines.push(`G1 Z${safeZ} F${zFeed}     ; lift`);
+    } else {
+      // Index C, position X/Y, press down, dwell, lift
+      if (Math.abs(f.cAngle - lastC) > 0.1) {
+        lines.push(`G0 C${f.cAngle.toFixed(1)}          ; index gem to ${f.cAngle.toFixed(1)}°`);
+        lastC = f.cAngle;
+      }
+      lines.push(`G0 X${f.x} Y${f.y}         ; position over lap zone`);
+      lines.push(`G1 Z${zPress} F${zFeed}     ; press gem onto lap`);
+      lines.push(`G4 P${f.dwell}             ; grind ${(f.dwell/1000).toFixed(0)}s`);
+      lines.push(`G1 Z${safeZ} F${zFeed}     ; lift off`);
+    }
+    lines.push('');
+  });
+
+  lines.push('G0 X0 Y0 A0 C0         ; return home');
+  lines.push('M5                     ; stop lap');
+  lines.push('M18                    ; disable motors');
+  lines.push('; ══ Job complete ══');
+
+  gcodeLines = lines;
+
+  const box = document.getElementById('gcbox');
+  box.innerHTML = lines.map(l => {
+    if (l.startsWith(';'))  return `<span class="cc">${l}</span>`;
+    if (l.startsWith('G'))  return `<span class="cg">${l}</span>`;
+    if (l.startsWith('M'))  return `<span class="cm">${l}</span>`;
+    return l;
+  }).join('\n');
+
+  log(`G-code generated: ${lines.length} lines`, 'info');
+  toast('G-code ready!');
+}
+
+// ── Gem & Lap visualization ──────────────────────────────────────────────────
+const canvas = document.getElementById('lap-canvas');
+const lctx = canvas.getContext('2d');
+const gCanvas = document.getElementById('gem-canvas');
+const gctx = gCanvas.getContext('2d');
+let lapAngle = 0;
+
+// ── 3D Solid-Facet Gem Representation (Manual Rotation) ──────────────────────
+let gemViewAngle = 0.6; 
+let gemRotAngle = 0; 
+let isDragging = false, lastX = 0, lastY = 0;
+
+gCanvas.onmousedown = (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; };
+window.onmousemove = (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  gemRotAngle += dx * 0.01;
+  gemViewAngle = Math.max(-1.5, Math.min(1.5, gemViewAngle + dy * 0.01));
+  lastX = e.clientX; lastY = e.clientY;
+};
+window.onmouseup = () => { isDragging = false; };
+
+function drawGem() {
+  const W = gCanvas.width, H = gCanvas.height;
+  const cx = W/2, cy = H/2, scale = 110;
+  const style = document.getElementById('cut-style').value;
+  gctx.clearRect(0,0,W,H);
+  
+  function project(aDeg, cDeg) {
+    let a = aDeg * Math.PI / 180;
+    let c = (cDeg * Math.PI / 180) + gemRotAngle;
+    let x3 = Math.sin(a) * Math.cos(c);
+    let y3 = Math.sin(a) * Math.sin(c);
+    let z3 = Math.cos(a);
+
+    if (style === 'princess' || style === 'emerald') {
+      const cos = Math.cos(c), sin = Math.sin(c);
+      const factor = 1 / Math.max(Math.abs(cos), Math.abs(sin));
+      x3 *= factor; y3 *= factor;
+      if(style === 'emerald') x3 *= 0.7;
+    }
+
+    const y_rot = y3 * Math.cos(gemViewAngle) - z3 * Math.sin(gemViewAngle);
+    const z_rot = y3 * Math.sin(gemViewAngle) + z3 * Math.cos(gemViewAngle);
+    const persp = 3.5 / (z_rot + 3.5);
+    return { x: cx + x3 * scale * persp, y: cy + y_rot * scale * persp, z: z_rot };
+  }
+
+  // 1. Draw "Solid" Facets (Polygons)
+  facetSeq.forEach((f, i) => {
+    const isDone = i < curFacet;
+    const isActive = i === curFacet;
+    if (!isDone && !isActive) return;
+
+    const p1 = project(f.aAngle, f.cAngle);
+    const neighbors = [
+      project(f.aAngle - 3, f.cAngle - 5),
+      project(f.aAngle - 3, f.cAngle + 5),
+      project(f.aAngle + 3, f.cAngle + 5),
+      project(f.aAngle + 3, f.cAngle - 5)
+    ];
+
+    gctx.beginPath();
+    gctx.moveTo(neighbors[0].x, neighbors[0].y);
+    neighbors.forEach(n => gctx.lineTo(n.x, n.y));
+    gctx.closePath();
+
+    if (isActive) {
+      gctx.fillStyle = 'rgba(92,110,248,0.7)';
+      gctx.strokeStyle = '#fff';
+    } else {
+      const op = Math.max(0.1, (p1.z + 1) / 2);
+      gctx.fillStyle = `rgba(61,186,118, ${op * 0.8})`; 
+      gctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    }
+    gctx.fill(); gctx.stroke();
+  });
+
+  // 2. Base Wireframe
+  gctx.lineWidth = 0.5;
+  facetSeq.forEach((f, i) => {
+    const p1 = project(f.aAngle, f.cAngle);
+    const nextInRing = facetSeq.find((f2, j) => f2.zone === f.zone && f2.side === f.side && j > i) || facetSeq.find(f2 => f2.zone === f.zone && f2.side === f.side);
+    if (nextInRing && p1.z > -0.5) {
+      const p2 = project(nextInRing.aAngle, nextInRing.cAngle);
+      gctx.beginPath(); gctx.moveTo(p1.x, p1.y); gctx.lineTo(p2.x, p2.y);
+      gctx.strokeStyle = 'rgba(255,255,255,0.06)'; gctx.stroke();
+    }
+  });
+
+  // 3. 3D Crosshair
+  const cP = project(dispA, dispC);
+  gctx.beginPath(); gctx.arc(cP.x, cP.y, 10, 0, Math.PI*2);
+  gctx.strokeStyle = '#EF9F27'; gctx.setLineDash([2,2]); gctx.stroke(); gctx.setLineDash([]);
+}
+
+function drawLap() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, R = 110;
+  lctx.clearRect(0,0,W,H);
+
+  // Lap disc
+  lctx.beginPath(); lctx.arc(cx,cy,R,0,Math.PI*2);
+  lctx.fillStyle='#0a1f18'; lctx.fill();
+  lctx.strokeStyle='#1D9E75'; lctx.lineWidth=2; lctx.stroke();
+
+  // Rotating lines
+  for(let i=0;i<8;i++){
+    const a=(i/8)*Math.PI*2+lapAngle;
+    lctx.beginPath(); lctx.moveTo(cx,cy);
+    lctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));
+    lctx.strokeStyle='rgba(29,158,117,0.2)'; lctx.lineWidth=0.8; lctx.stroke();
+  }
+  for(let r=30;r<R;r+=34){
+    lctx.beginPath(); lctx.arc(cx,cy,r,lapAngle,lapAngle+Math.PI*1.6);
+    lctx.strokeStyle='rgba(29,158,117,0.18)'; lctx.lineWidth=0.8; lctx.stroke();
+  }
+
+  // Zone ring for current facet
+  if (curFacet>=0 && facetSeq[curFacet]) {
+    const f=facetSeq[curFacet];
+    const zr=(f.x/90)*R;
+    lctx.beginPath(); lctx.arc(cx,cy,zr,0,Math.PI*2);
+    lctx.strokeStyle='rgba(212,146,58,0.5)'; lctx.lineWidth=1.2;
+    lctx.setLineDash([5,4]); lctx.stroke(); lctx.setLineDash([]);
+  }
+
+  // C-axis indicator
+  const cRad=dispC*Math.PI/180;
+  const ir=50;
+  lctx.beginPath(); lctx.moveTo(cx,cy);
+  lctx.lineTo(cx+ir*Math.cos(cRad-Math.PI/2),cy+ir*Math.sin(cRad-Math.PI/2));
+  lctx.strokeStyle='rgba(124,94,248,0.6)'; lctx.lineWidth=2; lctx.stroke();
+
+  // Gem footprint
+  const aFactor=Math.cos(dispA*Math.PI/180);
+  const gx=cx + (curFacet>=0&&facetSeq[curFacet] ? (facetSeq[curFacet].x/90)*R*0.7 : 0);
+  lctx.beginPath();
+  lctx.ellipse(gx, cy, 14, 14*Math.max(0.08,aFactor), 0, 0, Math.PI*2);
+  lctx.fillStyle='rgba(92,110,248,0.25)'; lctx.fill();
+  lctx.strokeStyle='#5c6ef8'; lctx.lineWidth=1.5; lctx.stroke();
+
+  // Contact dot
+  lctx.beginPath(); lctx.arc(gx,cy,3.5,0,Math.PI*2);
+  lctx.fillStyle='#EF9F27'; lctx.fill();
+
+  // A angle text
+  lctx.fillStyle='rgba(212,146,58,0.9)'; lctx.font='bold 11px sans-serif';
+  lctx.fillText(`A: ${dispA.toFixed(1)}°`, 10, 20);
+}
+
+function animLoop(){
+  if(lapRunning) lapAngle+=0.04;
+  drawLap();
+  drawGem();
+  requestAnimationFrame(animLoop);
+}
+animLoop();
+
+// ── Axis sliders ──────────────────────────────────────────────────────────────
+function syncA(v){dispA=+v;document.getElementById('vl-a').textContent=parseFloat(v).toFixed(1)+'°'}
+function syncC(v){dispC=+v;document.getElementById('vl-c').textContent=Math.round(v)+'°'}
+function syncLap(v){
+  document.getElementById('vl-lap').textContent=Math.round(v);
+  if(lapRunning) {
+    send('M3 S'+Math.round(v));
+    document.getElementById('lap-txt').textContent = `RUNNING (${Math.round(v)})`;
+  }
+}
+
+function toggleLap(){
+  const s=document.getElementById('sl-lap').value;
+  const btn=document.getElementById('lapbtn');
+  const dot=document.getElementById('lap-dot');
+  const txt=document.getElementById('lap-txt');
+
+  if(lapRunning){
+    lapRunning=false;
+    send('M5');
+    btn.textContent='Start lap';
+    btn.style.color='';
+    dot.classList.remove('on');
+    txt.textContent = 'OFF';
+    txt.style.color = 'var(--muted)';
+  } else {
+    lapRunning=true;
+    send('M3 S'+Math.round(s));
+    btn.textContent='Stop lap';
+    btn.style.color='var(--green)';
+    dot.classList.add('on');
+    txt.textContent = `RUNNING (${Math.round(s)})`;
+    txt.style.color = 'var(--green)';
+  }
+}
+
+// ── Serial ────────────────────────────────────────────────────────────────────
+let port=null, reader=null, writer=null;
+let cmdPromiseResolve = null;
+
+document.getElementById('cbtn').addEventListener('click',async()=>{port?await disc():await conn()});
+
+async function conn(){
+  if(!('serial' in navigator)){toast('Use Chrome/Edge');return}
+  try{
+    port = await navigator.serial.requestPort();
+    await port.open({baudRate:+document.getElementById('baud').value});
+    
+    // Setup streams
+    const textDecoder = new TextDecoderStream();
+    port.readable.pipeTo(textDecoder.writable);
+    reader = textDecoder.readable.getReader();
+    
+    const textEncoder = new TextEncoderStream();
+    textEncoder.readable.pipeTo(port.writable);
+    writer = textEncoder.writable.getWriter();
+
+    document.getElementById('dot').classList.add('on');
+    document.getElementById('st').textContent='Connected';
+    document.getElementById('cbtn').textContent='Disconnect';
+    log('Connected','info'); 
+    readSerial(); 
+    toast('Connected!');
+  }catch(e){log('Fail: '+e.message,'err');port=null}
+}
+
+async function disc(){
+  try{
+    if(reader) await reader.cancel();
+    if(writer) await writer.close();
+    if(port) await port.close();
+  }catch(e){}
+  port=null; reader=null; writer=null;
+  document.getElementById('dot').classList.remove('on');
+  document.getElementById('st').textContent='Not connected';
+  document.getElementById('cbtn').textContent='Connect';
+}
+
+async function readSerial(){
+  let b='';
+  try{
+    while(true){
+      const {value,done} = await reader.read();
+      if(done) break;
+      b += value;
+      const ls = b.split('\n');
+      b = ls.pop();
+      ls.forEach(l => recv(l.trim()));
+    }
+  }catch(e){ log('Read Error: ' + e.message, 'err'); }
+}
+
+function recv(line){
+  if(!line) return;
+  log(line, 'recv');
+  
+  if(line.toLowerCase() === 'ok') {
+    if(cmdPromiseResolve) {
+      const res = cmdPromiseResolve;
+      cmdPromiseResolve = null;
+      res();
+    }
+    return;
+  }
+
+  const xm=line.match(/X:([\d.-]+)/),ym=line.match(/Y:([\d.-]+)/),zm=line.match(/Z:([\d.-]+)/);
+  const am=line.match(/A:([\d.-]+)/),cm=line.match(/C:([\d.-]+)/);
+  
+  if(xm) document.getElementById('px').textContent=parseFloat(xm[1]).toFixed(2);
+  if(ym) document.getElementById('py').textContent=parseFloat(ym[1]).toFixed(2);
+  if(zm) document.getElementById('pz').textContent=parseFloat(zm[1]).toFixed(2);
+  if(am){
+    const v=parseFloat(am[1]);
+    document.getElementById('pa').textContent=v.toFixed(1);
+    dispA=v;
+    document.getElementById('sl-a').value=v;
+    document.getElementById('vl-a').textContent=v.toFixed(1)+'°';
+  }
+  if(cm){
+    const v=parseFloat(cm[1]);
+    document.getElementById('pc').textContent=v.toFixed(1);
+    dispC=v;
+    document.getElementById('sl-c').value=v;
+    document.getElementById('vl-c').textContent=Math.round(v)+'°';
+  }
+}
+
+async function send(cmd){
+  if(!port || !writer){toast('Not connected');return}
+  try{
+    log('> '+cmd,'send');
+    await writer.write(cmd+'\n');
+  } catch(e){log('Err: '+e.message,'err')}
+}
+
+// ── Job runner ────────────────────────────────────────────────────────────────
+async function startJob(){
+  if(!port){toast('Connect first');return}
+  if(!gcodeLines.length){toast('Generate G-code first');return}
+  
+  // 1. Safety Check: Ask user to confirm parameters
+  const sW = document.getElementById('s-width').value;
+  const sH = document.getElementById('s-height').value;
+  const zP = document.getElementById('z-press').value;
+  
+  const confirmMsg = `PRE-CUTTING SETUP CHECK:\n\n` +
+                   `- Stone Width: ${sW}mm\n` +
+                   `- Stone Height: ${sH}mm\n` +
+                   `- Cutting Depth (Z-Press): ${zP}mm\n\n` +
+                   `IS YOUR STONE PROPERLY MOUNTED AND CENTERED?\n` +
+                   `CLICK OK TO START.`;
+                   
+  if(!confirm(confirmMsg)) return;
+
+  cutting=true;
+  document.getElementById('startbtn').disabled=true;
+  log('── Faceting job started ──','info');
+  log(`Confirm: W=${sW} H=${sH} Z=${zP}`,'info');
+  
+  await new Promise(r => setTimeout(r, 2000)); // 2s pause to let user get ready
+
+  let facetCounter = 0;
+  for(let i=0; i<gcodeLines.length; i++){
+    if(!cutting) break;
+    const fullLine = gcodeLines[i];
+    const clean = fullLine.split(';')[0].trim();
+    
+    // Check if this line is a facet header comment
+    // Example: "; ── Crown star  A=25°  C=0° ──"
+    if (fullLine.startsWith('; ──')) {
+       curFacet = facetCounter++;
+       renderTable();
+       // Scroll table to show current facet
+       const row = document.querySelector('#ftbody tr.active');
+       if(row) row.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    if(clean) {
+      if (clean === 'M0') {
+         log('PAUSED: Crown complete. Transfer stone and click OK.','info');
+         alert('CROWN SIDE COMPLETE.\n\n1. Stop the lap (if moving).\n2. Remove the dop.\n3. Glue the crown side to the transfer dop.\n4. Re-mount the rod.\n\nClick OK once the stone is ready for the Pavilion side.');
+         continue;
+      }
+      
+      // Create a promise that resolves when 'ok' is received
+      const okWait = new Promise(resolve => {
+        cmdPromiseResolve = resolve;
+        // Increase timeout to 60s for long operations like homing
+        setTimeout(() => { if(cmdPromiseResolve === resolve) { cmdPromiseResolve = null; resolve(); } }, 60000); 
+      });
+      
+      await send(clean);
+      await okWait;
+    }
+  }
+  
+  cutting=false;
+  curFacet=-1;
+  document.getElementById('startbtn').disabled=false;
+  renderTable();
+  toast('Job complete!');
+  log('── Complete ──','info');
+}
+
+function eStop(){
+  cutting=false;
+  lapRunning=false;
+  send('M5');
+  send('M18');
+  document.getElementById('lapbtn').textContent='Start lap';
+  document.getElementById('startbtn').disabled=false;
+  log('EMERGENCY STOP','err');
+  toast('Stopped!');
+}
+
+function log(msg,type){
+  const el=document.getElementById('con');
+  const d=document.createElement('div');d.className='ll l'+(type||'i')[0];d.textContent=msg;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+buildSeq();
+</script>
+</body>
+</html>
